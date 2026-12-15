@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="Место для фотографии">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#221e18"/>
+      <stop offset="1" stop-color="#14110d"/>
+    </linearGradient>
+    <pattern id="holes" width="48" height="14" patternUnits="userSpaceOnUse">
+      <rect x="13" y="1" width="22" height="12" rx="3" fill="#d9c9a8"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect x="40" y="44" width="720" height="14" fill="url(#holes)" opacity=".28"/>
+  <rect x="40" y="542" width="720" height="14" fill="url(#holes)" opacity=".28"/>
+
+  <rect x="26" y="26" width="748" height="548" rx="14" fill="none" stroke="#d2a85d" stroke-opacity=".5" stroke-width="3" stroke-dasharray="16 10"/>
+
+  <g fill="none" stroke="#d2a85d" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" opacity=".85">
+    <rect x="312" y="196" width="176" height="132" rx="10"/>
+    <circle cx="366" cy="242" r="15"/>
+    <path d="M324 314 L366 262 L398 300 L424 268 L476 314"/>
+  </g>
+
+  <text x="400" y="404" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="30" fill="#c8bba6">Место для фотографии</text>
+  <text x="400" y="440" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="17" fill="#8d8271">Замените файл в папке assets/images</text>
+</svg>
