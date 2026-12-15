@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Интерактивная доска-кинозал: школьный проект, посвящённый одному человеку.">
+  <meta name="theme-color" content="#12110f">
+  <title>Страницы жизни — интерактивный проект</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/placeholder.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="board">
+
+    <!-- ================= НАВИГАЦИЯ: КИНОЛЕНТА ================= -->
+    <nav class="film-nav" aria-label="Разделы биографии">
+      <div class="film-nav__frame">
+        <div class="film-nav__track" id="film-track">
+
+          <!-- Верхняя лента: разделы 1–5 -->
+          <div class="filmstrip filmstrip--top" data-nav-group="top">
+            <div class="filmstrip__row" data-nav-row="top"></div>
+          </div>
+
+          <!-- Левый кадр: раздел 6 -->
+          <div class="filmstrip filmstrip--side filmstrip--left" data-nav-group="left">
+            <div class="filmstrip__row" data-nav-row="left"></div>
+          </div>
+
+          <!-- Правый кадр: раздел 7 -->
+          <div class="filmstrip filmstrip--side filmstrip--right" data-nav-group="right">
+            <div class="filmstrip__row" data-nav-row="right"></div>
+          </div>
+
+        </div>
+      </div>
+    </nav>
+
+    <!-- ================= ЦЕНТР: РЕТРО-ТЕЛЕВИЗОР ================= -->
+    <main class="stage" id="stage">
+      <h1 class="visually-hidden" id="page-title">Интерактивная доска</h1>
+
+      <section class="tv" aria-label="Экран с содержанием выбранного раздела">
+        <div class="tv__cabinet">
+          <div class="tv__screen-frame">
+            <div class="tv__screen" id="tv-screen" aria-live="polite">
+              <div class="tv__content" id="tv-content"></div>
+              <div class="tv__fx tv__fx--glare" aria-hidden="true"></div>
+              <div class="tv__fx tv__fx--scanlines" aria-hidden="true"></div>
+              <div class="tv__fx tv__fx--vignette" aria-hidden="true"></div>
+              <div class="tv__fx tv__fx--noise" aria-hidden="true"></div>
+              <div class="tv__fx tv__fx--sweep" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="tv__panel">
+            <span class="tv__brand" id="tv-brand">Retro&nbsp;Vision</span>
+            <span class="tv__speaker" aria-hidden="true"></span>
+            <span class="tv__knob" aria-hidden="true"></span>
+            <span class="tv__knob tv__knob--alt" aria-hidden="true"></span>
+            <span class="tv__led" aria-hidden="true"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Панель управления: «Назад», «Домой», «F11».
+           На десктопе — вертикально справа от телевизора,
+           на телефоне — строкой под ним. -->
+      <nav class="stage-controls" aria-label="Управление">
+        <button type="button" class="stage-control" id="tv-back" title="Вернуться к предыдущему разделу" aria-label="Вернуться к предыдущему разделу" disabled>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7.5 3.5 3 8l4.5 4.5M3 8h10"/></svg>
+          <span class="stage-control__label">Назад</span>
+        </button>
+        <button type="button" class="stage-control" id="tv-home" title="На главную" aria-label="Вернуться на главную страницу">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 2.6 2.2 7.4h1.6v6h3.4V9.8h1.6v3.6h3.4v-6h1.6z"/></svg>
+          <span class="stage-control__label">Домой</span>
+        </button>
+        <button type="button" class="stage-control" id="tv-fullscreen" title="Развернуть весь сайт на весь экран" aria-label="Развернуть весь сайт на весь экран" aria-pressed="false">
+          <svg class="tv__fullscreen-icon tv__fullscreen-icon--enter" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>
+          <span class="stage-control__label">Во весь экран</span>
+        </button>
+      </nav>
+    </main>
+
+    <!-- ================= ФУТЕР ================= -->
+    <footer class="board__footer" id="board-footer">
+      <strong class="board__footer-title">…</strong>
+    </footer>
+
+  </div>
+
+  <noscript>
+    <p class="noscript-note">Для работы интерактивной доски включите JavaScript в настройках браузера.</p>
+  </noscript>
+
+  <!-- data.js должен подключаться раньше app.js -->
+  <script src="js/data.js" defer></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>
