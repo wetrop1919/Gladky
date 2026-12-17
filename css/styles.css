@@ -931,6 +931,35 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   min-height: 0;
 }
 
+/* Видео-разделы (любой тип плеера) занимают экран телевизора целиком:
+   отступы раздела убраны, плеер встаёт от кромки до кромки экрана.
+   Класс .section-view--video ставит js/app.js только разделам с блоком
+   video, поэтому слайд-шоу, фотографии и раздел «Наследие» не меняются.
+   Двойной класс в первом правиле перебивает отступы базового правила
+   .section-view и его десктопной копии в медиазапросе ниже. */
+.section-view.section-view--video {
+  padding: 0;
+  gap: 0;
+}
+
+/* Заголовок раздела (если задан в data.js) сохраняется и получает
+   собственные отступы — иначе текст прилип бы к корпусу телевизора. */
+.section-view--video .section-view__header {
+  padding: clamp(10px, 1.6vh, 18px) clamp(12px, 1.6vw, 24px) clamp(6px, 1vh, 12px);
+}
+
+.section-view--video .section-view__body {
+  padding-right: 0; /* узкая полоса под ползунок прокрутки видео не нужна */
+}
+
+/* Рамка и скругление фигуры у видео не нужны: экран уже обрамлён
+   корпусом телевизора, а углы скругляет сам экран (overflow: hidden). */
+.section-view--video .section-view__media {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
 .section-view__media--video .video-show__video,
 .section-view__media--video .video-show__preview {
   position: absolute;
@@ -954,14 +983,16 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
 
 /* ---------- Мини-плеер видеоролика (video.mini в data.js) ---------- */
 
-/* Компактный плеер по центру экрана: не на весь экран, пропорции 16:9.
-   grid-column: 1 / -1 — плеер занимает всю ширину тела раздела
-   (на десктопе тело двухколоночное, плеер не должен сжиматься до 38%). */
+/* Плеер занимает всю ширину и высоту тела раздела: прежние ограничения
+   (ширина 620px, пропорции 16:9, центрирование) убраны — теперь мини-плеер,
+   как и полноэкранное видео, заполняет весь экран телевизора. Само видео
+   вписывается целиком (object-fit: contain у .video-mini__screen),
+   высоту задаёт экран, а не пропорции фигуры. */
 .section-view__media--video-mini {
-  grid-column: 1 / -1;
-  width: min(100%, 620px);
-  margin-inline: auto;
-  aspect-ratio: 16 / 9;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: auto;
 }
 
 .section-view__media--video-mini .video-mini__screen {

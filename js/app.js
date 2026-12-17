@@ -1085,7 +1085,12 @@
     clearElement(contentEl);
 
     var view = document.createElement("article");
-    view.className = "section-view";
+    /* Отдельный класс у видео-разделов: css/styles.css растягивает плеер
+       на весь экран телевизора и убирает внутренние отступы только у видео,
+       не задевая слайд-шоу, фотографии и кадры киноленты. */
+    view.className = section.video
+      ? "section-view section-view--video"
+      : "section-view";
 
     /* Шапка: период и заголовок. Если не заданы — шапки нет,
        и фотографии занимают весь экран телевизора. */
@@ -1110,10 +1115,11 @@
       view.appendChild(header);
     }
 
-    /* Тело: у раздела со слайд-шоу или «полноэкранным» видео контент идёт
-       на всю ширину экрана; у мини-плеера (video.mini) — обычная сетка. */
+    /* Тело: у раздела со слайд-шоу или любым видео (включая мини-плеер
+       video.mini) контент растягивается на всю ширину и высоту экрана
+       телевизора; у обычных разделов с текстом — прежняя сетка. */
     var body = document.createElement("div");
-    body.className = section.slideshow || (section.video && !section.video.mini)
+    body.className = section.slideshow || section.video
       ? "section-view__body section-view__body--gallery"
       : "section-view__body";
 
