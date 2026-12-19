@@ -1159,6 +1159,296 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   border-radius: 12px;
 }
 
+/* ---------- Раздел-история: большое фото и фотогалерея 2×2 (кадр «08») ---------- */
+
+/* Раздел занимает экран телевизора целиком, как видео: отступы базового
+   .section-view (и его десктопной копии в медиазапросе ниже) перебиваются
+   двойным классом. position: relative — точка отсчёта для кнопки «Дальше»
+   и накладываемой поверх галереи. */
+.section-view.section-view--story {
+  padding: 0;
+  gap: 0;
+  position: relative;
+}
+
+/* Экран 1 — одна большая фотография (вместо стиха): вписывается в экран
+   целиком, без обрезки, на тёмной подложке. Кнопка «Дальше» лежит поверх
+   снимка, как пульт поверх экрана телевизора. */
+.section-view__story-photo {
+  position: relative; /* точка отсчёта для необязательной подписи */
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  display: flex;
+  background: #0b0a09;
+  transition: opacity var(--transition-quick);
+}
+
+.section-view__story-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* снимок виден целиком — как и фотографии в сетке */
+}
+
+/* Необязательная подпись снизу: появляется, только если в data.js
+   у image задан caption. */
+.section-view__story-photo-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 22px 12px 8px;
+  font-size: clamp(10px, 1.3vh, 13px);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--color-muted);
+  background: linear-gradient(180deg, rgba(8, 7, 6, 0), rgba(8, 7, 6, .82));
+}
+
+.section-view--story.is-gallery .section-view__story-photo {
+  opacity: 0;
+  visibility: hidden; /* фотография убирается после плавного затухания */
+  transition: opacity var(--transition-quick), visibility 0s linear var(--transition-quick);
+}
+
+
+/* Кнопка «Дальше»: справа, по вертикальному центру экрана телевизора. */
+.section-view__story-next {
+  position: absolute;
+  top: 50%;
+  right: clamp(10px, 1.4vw, 24px);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 14px;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  letter-spacing: .05em;
+  color: var(--color-accent-strong);
+  background: rgba(12, 10, 8, .78);
+  border: 1px solid rgba(210, 168, 93, .45);
+  border-radius: 999px;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    color var(--transition-quick),
+    border-color var(--transition-quick),
+    box-shadow var(--transition-quick);
+}
+
+.section-view__story-next:hover {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 14px rgba(210, 168, 93, .35);
+}
+
+.section-view__story-next:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
+
+.section-view__story-next svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+/* Экран 2 — галерея: четыре фотографии сеткой 2×2 на всю площадь экрана.
+   Пока большая фотография на экране, галерея невидима и не перехватывает
+   щелчки; проявляется с небольшой задержкой — после её затухания. */
+.section-view__photo-grid {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1vw, 14px);
+  padding: clamp(10px, 1.6vh, 18px) clamp(12px, 1.6vw, 24px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-quick) var(--transition-quick);
+}
+
+.section-view--story.is-gallery .section-view__photo-grid {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* программный фокус после смены экрана не подсвечивает всю сетку */
+.section-view__photo-grid:focus { outline: none; }
+
+/* Экран 3 — непрерывная кино-лента: кадрики slides бесконечно и плавно
+   плывут влево по кругу, как кадры на киноплёнке. Пока лента не открыта,
+   она невидима — как галерея на первом экране. */
+.section-view__story-sequence {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: clamp(10px, 1.6vh, 18px) clamp(12px, 1.6vw, 24px);
+  background: #000; /* сплошной чёрный фон за лентой и вокруг неё */
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--transition-quick), visibility 0s linear var(--transition-quick);
+}
+
+.section-view--story.is-sequence .section-view__story-sequence {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.section-view__story-sequence:focus { outline: none; }
+
+/* Пока открыта лента — экран без бликов, развёртки, виньетки и шума:
+   за кадриками остаётся ровный чёрный фон. При уходе в другой раздел
+   эффекты возвращаются сами (класс is-sequence исчезает). */
+.tv__screen:has(.section-view--story.is-sequence) .tv__fx {
+  opacity: 0;
+}
+
+/* при открытой ленте сетка прячется так же, как большая фотография */
+.section-view--story.is-sequence .section-view__photo-grid {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--transition-quick), visibility 0s linear var(--transition-quick);
+}
+
+/* Дорожка ленты: кадрики лежат в ряд, ширина — по содержимому.
+   Движение задаёт CSS-анимация: сдвиг ровно на половину дорожки
+   (дорожка состоит из двух одинаковых половин) — цикл бесшовный. */
+.section-view__story-track {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  width: max-content;
+  will-change: transform;
+}
+
+.section-view__story-sequence.is-running .section-view__story-track {
+  animation: story-marquee var(--story-marquee-duration, 60s) linear infinite;
+}
+
+/* Наведение мыши ставит ленту на паузу — кадрик можно рассмотреть. */
+.section-view__story-sequence.is-running:hover .section-view__story-track {
+  animation-play-state: paused;
+}
+
+@keyframes story-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+/* Один набор кадриков; js/app.js клонирует его, пока половина дорожки
+   не накроет экран целиком. */
+.section-view__story-set {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+
+/* Кадрики идут вплотную друг к другу: без рамок, скруглений, теней и
+   зазоров — как сплошная киноплёнка. Минус один пиксель справа слегка
+   перекрывает соседний кадрик и прячет волосяные швы, которые бывают
+   при дробных сдвигах дорожки. */
+.section-view__story-frame {
+  position: relative;
+  margin: 0 -1px 0 0;
+  flex: 0 0 auto;
+  height: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.section-view__story-frame img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: none;
+}
+
+/* Необязательная подпись «кадрика» — как подписи в сетке. */
+.section-view__story-frame-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 22px 12px 8px;
+  font-size: clamp(10px, 1.3vh, 13px);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--color-muted);
+  background: linear-gradient(180deg, rgba(8, 7, 6, 0), rgba(8, 7, 6, .82));
+}
+
+/* Плашка ожидания: «Лента загружается…» или подсказка про файлы. */
+.section-view__story-loading {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(11px, 1.4vh, 14px);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.section-view__photo {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(210, 168, 93, .3);
+  border-radius: 8px;
+  background: #0b0a09;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .35);
+}
+
+/* Снимок вписывается в ячейку целиком, без обрезки: и горизонтальные,
+   и вертикальные фотографии видны полностью на тёмном фоне. */
+.section-view__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Небольшая подпись снизу, поверх фотографии. */
+.section-view__photo-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 20px 10px 7px;
+  font-size: clamp(10px, 1.3vh, 13px);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--color-muted);
+  background: linear-gradient(180deg, rgba(8, 7, 6, 0), rgba(8, 7, 6, .82));
+}
+
+/* На узких экранах кнопка компактнее: без значка, чтобы меньше накрывать снимок. */
+@media (max-width: 640px) {
+  .section-view__story-next {
+    gap: 0;
+    padding: 9px 12px;
+    font-size: 12px;
+  }
+
+  .section-view__story-next svg { display: none; }
+}
+
 /* от двух колонок текста — на планшетах и шире */
 @media (min-width: 640px) {
   .section-view__body {
@@ -1189,6 +1479,199 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
 }
 
 .board__footer-sep { color: rgba(210, 168, 93, .7); }
+
+/* ---------- Окно «О проекте» ---------- */
+
+/* Затемнение поверх всей страницы (работает и в полноэкранном режиме):
+   щелчок по фону закрывает окно. */
+.about-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(8, 7, 6, .78);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: about-fade var(--transition-quick) both;
+}
+
+@keyframes about-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Карточка в стиле доски: тёмный градиент, золотая рамка, мягкая тень. */
+.about-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: min(86vh, 720px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: clamp(20px, 3.4vh, 34px) clamp(18px, 3vw, 34px);
+  text-align: center;
+  background:
+    radial-gradient(130% 70% at 50% 0%, rgba(210, 168, 93, .1), rgba(210, 168, 93, 0) 55%),
+    linear-gradient(180deg, #2b2417 0%, #191410 100%);
+  border: 1px solid rgba(210, 168, 93, .45);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, .55),
+    0 30px 70px rgba(0, 0, 0, .6);
+  animation: about-pop .26s ease both;
+}
+
+@keyframes about-pop {
+  from { transform: translateY(14px) scale(.97); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* крестик закрытия — в углу карточки */
+.about-card__close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  color: var(--color-accent-strong);
+  background: rgba(12, 10, 8, .7);
+  border: 1px solid rgba(210, 168, 93, .4);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color var(--transition-quick), border-color var(--transition-quick);
+}
+
+.about-card__close:hover {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+.about-card__close:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
+
+.about-card__close svg {
+  display: block;
+  width: 13px;
+  height: 13px;
+}
+
+.about-card__kicker {
+  margin: 0;
+  font-size: clamp(10px, 1.2vh, 12px);
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: var(--color-accent-strong);
+}
+
+.about-card__title {
+  margin: 6px 0 0;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: clamp(22px, 2.4vh + 10px, 32px);
+  line-height: 1.15;
+  color: var(--color-text);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, .45);
+}
+
+/* золотой разделитель: две линии и квадратик-«перфорация» по центру */
+.about-card__rule {
+  display: block;
+  height: 9px;
+  margin: 14px auto 0;
+  max-width: 240px;
+  background:
+    linear-gradient(rgba(210, 168, 93, .85), rgba(210, 168, 93, .85)) center / 7px 7px no-repeat,
+    linear-gradient(90deg, rgba(210, 168, 93, 0), rgba(210, 168, 93, .5)) left center / calc(50% - 14px) 1px no-repeat,
+    linear-gradient(90deg, rgba(210, 168, 93, .5), rgba(210, 168, 93, 0)) right center / calc(50% - 14px) 1px no-repeat;
+}
+
+.about-card__text {
+  margin: 14px 0 0;
+  font-size: clamp(13px, 1.4vh + 6px, 15px);
+  line-height: 1.6;
+  color: var(--color-text-soft);
+}
+
+/* строки «Автор / Руководитель / Класс» с пунктирными линиями */
+.about-card__rows {
+  margin: 16px 0 0;
+}
+
+.about-card__row {
+  display: grid;
+  grid-template-columns: minmax(0, 132px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 9px 2px;
+  border-top: 1px dashed rgba(210, 168, 93, .28);
+  text-align: left;
+}
+
+.about-card__row:last-child {
+  border-bottom: 1px dashed rgba(210, 168, 93, .28);
+}
+
+.about-card__row dt {
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--color-accent-strong);
+}
+
+.about-card__row dd {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(14px, 1.6vh + 7px, 17px);
+  line-height: 1.35;
+  color: var(--color-text);
+}
+
+.about-card__subtitle {
+  margin: 18px 0 0;
+  font-size: 11px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.about-card__sources {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+
+.about-card__sources a {
+  color: var(--color-accent-strong);
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(210, 168, 93, .5);
+  transition: color var(--transition-quick), border-color var(--transition-quick);
+}
+
+.about-card__sources a:hover {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+.about-card__sources a:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
+}
+
+/* Текстовый источник без ссылки: книга, архив, воспоминания.
+   Показывается обычным цветом текста — без подчёркивания ссылки. */
+.about-card__source-text {
+  color: var(--color-text);
+  opacity: .82;
+}
 
 .noscript-note {
   position: relative;
@@ -1256,6 +1739,25 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
 
   .slideshow__slide,
   .stage-control { transition: none; }
+
+  /* раздел-история «08»: смена экранов «фото → сетка → лента» без анимации */
+  .section-view__story-photo,
+  .section-view__photo-grid,
+  .section-view__story-sequence { transition: none; }
+
+  /* лента «08» не плывёт сама — её можно прокрутить вручную */
+  .section-view__story-sequence.is-running .section-view__story-track {
+    animation: none;
+  }
+
+  .section-view__story-sequence {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  /* окно «О проекте» появляется без анимации */
+  .about-overlay,
+  .about-card { animation: none; }
 }
 
 /* ============================================================
@@ -1393,6 +1895,19 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   .filmstrip--side .film-frame__caption {
     flex: none;
     margin-top: auto; /* подпись прижата к низу высокого кадра */
+  }
+
+  /* кадр «08» (поле navFill в data.js): фото занимает боковой кадр
+     целиком — без «повёрнутой» рамки 9:16, подпись остаётся внизу */
+  .filmstrip--side .film-frame--fill .film-frame__media {
+    flex: 1 1 auto;
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+
+  .filmstrip--side .film-frame--fill .film-frame__media img {
+    object-fit: cover;
+    object-position: center;
   }
 
   /* ----- кадр «06»: текст сверху, портрет снизу -----

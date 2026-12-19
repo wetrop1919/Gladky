@@ -6,6 +6,8 @@
      • показывает выбранный раздел на экране телевизора;
      • запускает слайд-шоу с музыкой для разделов, где в data.js задан блок slideshow;
      • показывает видеоролик с бегущим текстом для разделов с блоком video;
+     • показывает раздел-историю «большое фото → фотогалерея 2×2» для
+       разделов с блоком photoStory;
      • переключает разделы с анимацией «переключения канала»;
      • подсвечивает активный кадр и поддерживает клавиатуру;
      • панель «Назад / Домой / F11» справа от телевизора: возврат
@@ -37,6 +39,7 @@
   var homeButtonEl = document.getElementById("tv-home");
   var backButtonEl = document.getElementById("tv-back");
   var fullscreenButtonEl = document.getElementById("tv-fullscreen");
+  var aboutButtonEl = document.getElementById("tv-about");
 
   var frameButtons = [];
   var activeId = null;
@@ -92,6 +95,11 @@
     button.className = "film-frame";
     button.dataset.sectionId = section.id;
     button.setAttribute("aria-pressed", "false");
+
+    /* Превью «на весь кадр» (кадр «08», поле navFill в data.js). */
+    if (section.navFill) {
+      button.classList.add("film-frame--fill");
+    }
 
     var indexBadge = document.createElement("span");
     indexBadge.className = "film-frame__index";
@@ -1076,13 +1084,336 @@
     }
   }
 
+  /* ---------- Раздел-история: большое фото → фотогалерея 2×2 → лента (кадр «08») ---------- */
+
+  /* Строит раздел с блоком photoStory из трёх экранов: сначала одна большая
+     фотография, по кнопке «Дальше» — четыре фотографии сеткой 2×2, ещё по
+     кнопке «Дальше» — непрерывная кино-лента: кадрики slides бесконечно
+     и плавно плывут влево по кругу. Состояние живёт в самом разделе:
+     при повторном открытии кадра renderSection строит всё заново,
+     и показ снова начинается с большой фотографии. */
+  function buildPhotoStory(section) {
+    var cfg = section.photoStory || {};
+    var photos = Array.isArray(cfg.photos)
+      ? cfg.photos.filter(function (photo) { return photo && photo.src; })
+      : [];
+    var slides = Array.isArray(cfg.slides)
+      ? cfg.slides.filter(function (slide) { return slide && slide.src; })
+      : [];
+
+    var view = document.createElement("article");
+    view.className = "section-view section-view--story";
+
+    /* ----- Экран 1: одна большая фотография (вместо стиха) ----- */
+
+    var heroPanel = document.createElement("figure");
+    heroPanel.className = "section-view__story-photo";
+
+    if (cfg.image && cfg.image.src) {
+      var heroImage = document.createElement("img");
+      heroImage.src = cfg.image.src;
+      heroImage.alt = cfg.image.alt || "";
+      heroImage.decoding = "async";
+      attachImageFallback(heroImage);
+      heroPanel.appendChild(heroImage);
+
+      /* Подпись под большим снимком необязательна: появляется, только
+         если в data.js у image задан caption. */
+      if (cfg.image.caption) {
+        var heroCaption = document.createElement("figcaption");
+        heroCaption.className = "section-view__story-photo-caption";
+        heroCaption.textContent = cfg.image.caption;
+        heroPanel.appendChild(heroCaption);
+      }
+    }
+
+    /* ----- Экран 2: четыре фотографии сеткой 2×2 ----- */
+
+    var galleryPanel = document.createElement("div");
+    galleryPanel.className = "section-view__photo-grid";
+    galleryPanel.setAttribute("aria-hidden", "true");
+    galleryPanel.setAttribute("tabindex", "-1");
+
+    photos.forEach(function (photo) {
+      var cell = document.createElement("figure");
+      cell.className = "section-view__photo";
+
+      var image = document.createElement("img");
+      image.src = photo.src;
+      image.alt = photo.alt || "";
+      image.decoding = "async";
+      attachImageFallback(image);
+      cell.appendChild(image);
+
+      if (photo.caption) {
+        var caption = document.createElement("figcaption");
+        caption.className = "section-view__photo-caption";
+        caption.textContent = photo.caption;
+        cell.appendChild(caption);
+      }
+
+      galleryPanel.appendChild(cell);
+    });
+
+    /* ----- Экран 3: непрерывная кино-лента ----- */
+
+    var sequencePanel = document.createElement("div");
+    sequencePanel.className = "section-view__story-sequence";
+    sequencePanel.setAttribute("aria-hidden", "true");
+    sequencePanel.setAttribute("tabindex", "-1");
+
+    /* Кадрики грузятся заранее: к нажатию «Дальше» лента уже собрана и
+       сразу поедет, без ожидания. Файлов, которых пока нет на диске
+       (например pl5–pl12), это не ломает — они просто пропускаются. */
+    prepareStorySequence(sequencePanel, slides);
+
+    /* ----- Кнопки «Дальше»: справа, по вертикальному центру экрана.
+
+       Видна всегда только одна — та, что ведёт на следующий экран:
+       первая открывает галерею, вторая появляется вместе с галереей
+       и открывает ленту снимков. ----- */
+
+    var nextButton = document.createElement("button");
+    nextButton.type = "button";
+    nextButton.className = "section-view__story-next";
+    nextButton.setAttribute("aria-label", "Показать фотографии");
+    /* Надпись и значок-стрелка — инлайн-SVG, как у остальных кнопок доски. */
+    nextButton.innerHTML =
+      '<span class="section-view__story-next-label">Дальше</span>' +
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.5 3.5 13 8l-4.5 4.5M13 8H3"/></svg>';
+
+    var moreButton = document.createElement("button");
+    moreButton.type = "button";
+    moreButton.className = "section-view__story-next";
+    moreButton.setAttribute("aria-label", "Показать ленту снимков");
+    moreButton.innerHTML = nextButton.innerHTML;
+    moreButton.hidden = true; /* появится вместе с галереей */
+
+    function showGallery() {
+      view.classList.add("is-gallery");
+      heroPanel.setAttribute("aria-hidden", "true");
+      galleryPanel.setAttribute("aria-hidden", "false");
+      nextButton.hidden = true;
+      if (slides.length) {
+        moreButton.hidden = false;
+      }
+      /* Фокус переходит на галерею: со клавиатуры сразу видно,
+         что экран сменился. */
+      try {
+        galleryPanel.focus({ preventScroll: true });
+      } catch (e) {
+        galleryPanel.focus();
+      }
+    }
+
+    function showSequence() {
+      view.classList.add("is-sequence");
+      galleryPanel.setAttribute("aria-hidden", "true");
+      sequencePanel.setAttribute("aria-hidden", "false");
+      moreButton.hidden = true;
+      /* Лента поедет сразу, если кадрики уже догрузились; иначе — сразу
+         после загрузки (prepareStorySequence снимет флаг pending). */
+      if (sequencePanel.dataset.ready === "1") {
+        startStorySequence(sequencePanel);
+      } else {
+        sequencePanel.dataset.pending = "1";
+      }
+      try {
+        sequencePanel.focus({ preventScroll: true });
+      } catch (e) {
+        sequencePanel.focus();
+      }
+    }
+
+    nextButton.addEventListener("click", showGallery);
+    moreButton.addEventListener("click", showSequence);
+
+    view.appendChild(heroPanel);
+    view.appendChild(galleryPanel);
+    view.appendChild(sequencePanel);
+    view.appendChild(nextButton);
+    view.appendChild(moreButton);
+
+    return view;
+  }
+
+  /* ---------- Непрерывная лента кадра «08» (третий экран) ---------- */
+
+  /* Скорость ленты, пикселей в секунду: дорожка ползёт влево с постоянной
+     скоростью независимо от количества и ширины кадриков. */
+  var STORY_MARQUEE_SPEED = 100;
+
+  var activeSequencePanel = null; /* панель ленты, показанная на экране */
+
+  /* Пауза ленты: само движение — чистый CSS, достаточно снять класс
+     is-running. Вызывается при смене раздела и возврате на заставку. */
+  function stopStorySequence() {
+    if (!activeSequencePanel) {
+      return;
+    }
+    activeSequencePanel.classList.remove("is-running");
+    activeSequencePanel = null;
+  }
+
+  /* Пуск ленты: класс is-running включает CSS-анимацию движения влево. */
+  function startStorySequence(panel) {
+    stopStorySequence();
+    activeSequencePanel = panel;
+    panel.classList.add("is-running");
+  }
+
+  /* Предзагрузка кадрика: обещание исполняется элементом slides, если
+     файл нашёлся, и null — если файла пока нет в media/8. Пропорции
+     снимка запоминаем сразу, чтобы ширина дорожки была известна
+     без ожидания отрисовки. Изображение-пробник добавляется в документ
+     (скрытым) и убирается после проверки: так загрузка отслеживается
+     браузером точно так же, как у обычных <img> на странице. */
+  function preloadStoryImage(item) {
+    return new Promise(function (resolve) {
+      var probe = new Image();
+      probe.style.display = "none";
+      probe.alt = "";
+      function settle(loaded) {
+        if (probe.parentNode) {
+          probe.parentNode.removeChild(probe);
+        }
+        if (loaded) {
+          item.ratio = probe.naturalHeight
+            ? probe.naturalWidth / probe.naturalHeight
+            : 0;
+          resolve(item);
+        } else {
+          resolve(null);
+        }
+      }
+      probe.onload = function () { settle(true); };
+      probe.onerror = function () { settle(false); };
+      probe.src = item.src;
+      document.body.appendChild(probe);
+    });
+  }
+
+  /* Готовит ленту заранее: грузит кадрики, собирает дорожку и подбирает
+     длительность прохода. Вызывается при построении раздела — к нажатию
+     «Дальше» лента уже готова ехать. */
+  function prepareStorySequence(panel, items) {
+    activeSequencePanel = panel;
+    if (!items.length) {
+      panel.dataset.ready = "1";
+      return;
+    }
+
+    var note = document.createElement("p");
+    note.className = "section-view__story-loading";
+    note.textContent = "Лента загружается…";
+    panel.appendChild(note);
+
+    Promise.all(items.map(preloadStoryImage)).then(function (results) {
+      var frames = results.filter(function (item) {
+        return item;
+      });
+      note.remove();
+
+      if (!frames.length) {
+        var empty = document.createElement("p");
+        empty.className = "section-view__story-loading";
+        empty.textContent =
+          "Файлы ленты не найдены — добавьте media/8/pl1.png, pl2.png, …";
+        panel.appendChild(empty);
+        panel.dataset.ready = "1";
+        return;
+      }
+
+      buildStoryMarquee(panel, frames);
+      panel.dataset.ready = "1";
+      if (panel.dataset.pending === "1") {
+        delete panel.dataset.pending;
+        /* Пуск только если эта лента всё ещё на экране: пользователь мог
+           уже уйти в другой раздел, пока кадрики догружались. */
+        if (activeSequencePanel === panel) {
+          startStorySequence(panel);
+        }
+      }
+    });
+  }
+
+  /* Дорожка ленты: набор кадриков дублируется чётным числом копий, а CSS
+     сдвигает дорожку ровно на половину её ширины — движение влево
+     выглядит бесшовным и длится вечно. */
+  function buildStoryMarquee(panel, frames) {
+    var viewportWidth = panel.clientWidth || 1;
+
+    var set = document.createElement("div");
+    set.className = "section-view__story-set";
+
+    frames.forEach(function (item) {
+      var frame = document.createElement("figure");
+      frame.className = "section-view__story-frame";
+
+      var image = document.createElement("img");
+      image.src = item.src;
+      image.alt = item.alt || "";
+      image.decoding = "async";
+      image.draggable = false;
+      /* Атрибуты ширины/высоты держат пропорции до отрисовки: кадрик
+         занимает всю высоту ленты, ширина — по пропорциям снимка. */
+      if (item.ratio) {
+        image.width = Math.round(item.ratio * 1000);
+        image.height = 1000;
+      }
+      frame.appendChild(image);
+
+      if (item.caption) {
+        var caption = document.createElement("figcaption");
+        caption.className = "section-view__story-frame-caption";
+        caption.textContent = item.caption;
+        frame.appendChild(caption);
+      }
+
+      set.appendChild(frame);
+    });
+
+    var track = document.createElement("div");
+    track.className = "section-view__story-track";
+    track.appendChild(set);
+    panel.appendChild(track);
+
+    /* Ширина одного набора кадриков (файлы уже загружены, пропорции
+       известны, поэтому размер считается сразу после вёрстки). */
+    var setWidth = set.getBoundingClientRect().width || 1;
+
+    /* Копий набора — 2 × m: сдвиг на 50% дорожки приходится ровно на
+       границу одинаковых наборов, поэтому стыка не видно. */
+    var copies = Math.max(1, Math.ceil(viewportWidth / setWidth));
+    for (var i = 1; i < copies * 2; i++) {
+      track.appendChild(set.cloneNode(true));
+    }
+
+    /* Постоянная скорость: длительность прохода = путь / скорость. */
+    var duration = Math.max(
+      12,
+      Math.round((setWidth * copies) / STORY_MARQUEE_SPEED)
+    );
+    track.style.setProperty("--story-marquee-duration", duration + "s");
+  }
+
   /* ---------- Экран телевизора ---------- */
 
   function renderSection(section) {
     /* Смена раздела: прежний показ (слайд-шоу или видео) останавливается. */
     stopSlideshow();
     stopVideoShow();
+    stopStorySequence();
     clearElement(contentEl);
+
+    /* Раздел-история (кадр «08»): отдельный путь рендера — большая
+       фотография и фотогалерея 2×2. У такого раздела нет ни слайд-шоу,
+       ни видео, ни обычного текста, поэтому общий конструктор ниже
+       не нужен. */
+    if (section.photoStory) {
+      contentEl.appendChild(buildPhotoStory(section));
+      return;
+    }
 
     var view = document.createElement("article");
     /* Отдельный класс у видео-разделов: css/styles.css растягивает плеер
@@ -1214,6 +1545,7 @@
   function renderCover() {
     stopSlideshow();
     stopVideoShow();
+    stopStorySequence();
     clearElement(contentEl);
     var view = document.createElement("article");
     view.className = "section-view section-view--cover";
@@ -1527,6 +1859,159 @@
     document.title = personName ? personName + " — " + title : title;
   }
 
+  /* ---------- Окно «О проекте» ---------- */
+
+  /* Строит и открывает окно с описанием проекта: кто сделал, кто
+     руководитель, какой класс, краткий текст и ссылки на источники.
+     Тексты задаются в js/data.js, в project.about; пустые поля
+     не показываются. Окно закрывается крестиком, клавишей Esc
+     или щелчком по тёмному фону. */
+  function openAbout() {
+    if (document.querySelector(".about-overlay")) {
+      return; /* окно уже открыто */
+    }
+    var project = (data && data.project) || {};
+    var about = project.about || {};
+
+    var overlay = document.createElement("div");
+    overlay.className = "about-overlay";
+
+    var card = document.createElement("div");
+    card.className = "about-card";
+    card.setAttribute("role", "dialog");
+    card.setAttribute("aria-modal", "true");
+    card.setAttribute("aria-labelledby", "about-title");
+
+    var closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "about-card__close";
+    closeButton.setAttribute("aria-label", "Закрыть окно");
+    closeButton.innerHTML =
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
+
+    var kicker = document.createElement("p");
+    kicker.className = "about-card__kicker";
+    kicker.textContent = project.title || "Интерактивный проект";
+
+    var title = document.createElement("h2");
+    title.className = "about-card__title";
+    title.id = "about-title";
+    title.textContent = "О проекте";
+
+    var rule = document.createElement("span");
+    rule.className = "about-card__rule";
+    rule.setAttribute("aria-hidden", "true");
+
+    card.appendChild(closeButton);
+    card.appendChild(kicker);
+    card.appendChild(title);
+    card.appendChild(rule);
+
+    if (about.text) {
+      var aboutText = document.createElement("p");
+      aboutText.className = "about-card__text";
+      aboutText.textContent = about.text;
+      card.appendChild(aboutText);
+    }
+
+    /* Строки «кто сделал / руководитель / класс». */
+    var rows = [
+      { label: "Автор", value: about.author || project.author || "" },
+      { label: "Руководитель", value: about.supervisor || "" },
+      { label: "Класс", value: about.className || "" }
+    ].filter(function (row) { return row.value; });
+
+    if (rows.length) {
+      var rowsList = document.createElement("dl");
+      rowsList.className = "about-card__rows";
+      rows.forEach(function (row) {
+        var item = document.createElement("div");
+        item.className = "about-card__row";
+        var term = document.createElement("dt");
+        term.textContent = row.label;
+        var detail = document.createElement("dd");
+        detail.textContent = row.value;
+        item.appendChild(term);
+        item.appendChild(detail);
+        rowsList.appendChild(item);
+      });
+      card.appendChild(rowsList);
+    }
+
+    var sources = Array.isArray(about.sources)
+      ? about.sources.filter(function (source) {
+          return source && (source.url || source.label);
+        })
+      : [];
+    if (sources.length) {
+      var sourcesTitle = document.createElement("h3");
+      sourcesTitle.className = "about-card__subtitle";
+      sourcesTitle.textContent = "Источники информации";
+
+      var sourcesList = document.createElement("ul");
+      sourcesList.className = "about-card__sources";
+      sources.forEach(function (source) {
+        var item = document.createElement("li");
+
+        /* С url источник превращается в ссылку на сайт; без url это
+           текстовая строка — книга, архив, воспоминания. */
+        if (source.url) {
+          var link = document.createElement("a");
+          link.href = source.url;
+          link.target = "_blank";
+          link.rel = "noopener";
+          link.textContent = source.label || source.url;
+          item.appendChild(link);
+        } else {
+          var text = document.createElement("span");
+          text.className = "about-card__source-text";
+          text.textContent = source.label;
+          item.appendChild(text);
+        }
+
+        sourcesList.appendChild(item);
+      });
+      card.appendChild(sourcesTitle);
+      card.appendChild(sourcesList);
+    }
+
+    function closeAbout() {
+      if (overlay.parentNode) {
+        document.body.removeChild(overlay);
+      }
+      document.removeEventListener("keydown", onKeydown);
+      if (aboutButtonEl) {
+        aboutButtonEl.focus();
+      }
+    }
+
+    function onKeydown(event) {
+      if (event.key === "Escape" || event.key === "Esc") {
+        event.preventDefault();
+        closeAbout();
+      }
+    }
+
+    overlay.addEventListener("click", function (event) {
+      if (event.target === overlay) {
+        closeAbout();
+      }
+    });
+    closeButton.addEventListener("click", closeAbout);
+    document.addEventListener("keydown", onKeydown);
+
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+
+    /* фокус сразу в окно: Esc работает, программа чтения с экрана
+       объявляет диалог */
+    try {
+      closeButton.focus({ preventScroll: true });
+    } catch (e) {
+      closeButton.focus();
+    }
+  }
+
   /* ---------- Запуск ---------- */
 
   function init() {
@@ -1553,6 +2038,10 @@
 
     if (fullscreenButtonEl) {
       fullscreenButtonEl.addEventListener("click", togglePageFullscreen);
+    }
+
+    if (aboutButtonEl) {
+      aboutButtonEl.addEventListener("click", openAbout);
     }
 
     /* Иконка кнопки следует за реальным состоянием: событие приходит
