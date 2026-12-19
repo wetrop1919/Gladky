@@ -103,6 +103,24 @@ window.PROJECT_DATA = {
         { label: "Фото из личного архива Н. Н. Гладкого" },
         { label: "Фотоматериалы и иллюстрации заимствованы из открытых источников сети Интернет" }
       ]
+    },
+
+    /* ★ Мини-инвентарь и почта (панель слева от телевизора).
+       endpoint — адрес веб-приложения Apps Script (см. apps-script/SETUP.md):
+       пока он пуст, письма не сохраняются и ящик показывает подсказку.
+       audioBase — папка с аудио-ответами (имя файла пишется в таблице).
+       newspapers — три газеты: sectionId — кадр, при открытии которого
+       газета попадает в ящик; image — фотография газеты (сейчас
+       временно используются фото из media/8 — замените на сканы). */
+    mail: {
+      endpoint: "https://script.google.com/macros/s/AKfycbxzfTFYZndQSfM-cLAxH21VNW5ppbSMqCI1Wg90fP74zCsDr0uIQ-J5e3FNdenFPqLZMw/exec",
+      audioBase: "media/mail/audio/",
+      capacity: 150,
+      newspapers: [
+        { id: "newspaper-1", sectionId: "intro", image: "media/8/1.jpg", alt: "Газета: вырезка 1" },
+        { id: "newspaper-2", sectionId: "education", image: "media/8/2.jpg", alt: "Газета: вырезка 2" },
+        { id: "newspaper-3", sectionId: "facts", image: "media/8/3.jpg", alt: "Газета: вырезка 3" }
+      ]
     }
   },
 

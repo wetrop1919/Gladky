@@ -72,6 +72,14 @@
     return !reduceMotionQuery.matches;
   }
 
+  /* Уведомление модулей (js/mail.js) о смене раздела: мини-инвентарь
+     узнаёт, какие кадры посетил зритель, и показывает газеты в ящике. */
+  function notifyNavigation(sectionId) {
+    window.dispatchEvent(new CustomEvent("project:navigate", {
+      detail: { sectionId: sectionId }
+    }));
+  }
+
   /* Если фотография не нашлась — вместо «битой» картинки показываем заглушку. */
   function attachImageFallback(image) {
     image.addEventListener("error", function () {
@@ -1603,6 +1611,7 @@
   /* ---------- Переключение разделов ---------- */
 
   function activateSection(section, recordHistory) {
+    notifyNavigation(section.id);
     if (activeId === section.id) {
       /* Повторный щелчок по активному кадру показывает раздел заново. */
       startSlideshowIfAny();
@@ -1663,6 +1672,7 @@
     switchToken += 1; /* отменяем незавершённую анимацию смены раздела */
     stopSlideshow();
     activeId = null;
+    notifyNavigation(null);
     updateActiveButtons();
     contentEl.classList.remove("is-leaving", "is-entering");
     screenEl.classList.remove("is-switching");

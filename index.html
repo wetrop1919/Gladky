@@ -8,6 +8,7 @@
   <title>Страницы жизни — интерактивный проект</title>
   <link rel="icon" type="image/svg+xml" href="assets/images/placeholder.svg">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/mail.css">
 </head>
 <body>
   <div class="board">
@@ -39,6 +40,12 @@
     <!-- ================= ЦЕНТР: РЕТРО-ТЕЛЕВИЗОР ================= -->
     <main class="stage" id="stage">
       <h1 class="visually-hidden" id="page-title">Интерактивная доска</h1>
+
+      <!-- ================= МИНИ-ИНВЕНТАРЬ =================
+           Пять ячеек слева от телевизора (на десктопе),
+           горизонтальная строка над телевизором (на телефоне).
+           Наполняет js/mail.js. -->
+      <nav class="mini-inventory" id="mini-inventory" aria-label="Мини-инвентарь"></nav>
 
       <section class="tv" aria-label="Экран с содержанием выбранного раздела">
         <div class="tv__cabinet">
@@ -100,5 +107,7 @@
   <!-- data.js должен подключаться раньше app.js -->
   <script src="js/data.js" defer></script>
   <script src="js/app.js" defer></script>
+  <!-- mail.js должен подключаться после app.js -->
+  <script src="js/mail.js" defer></script>
 </body>
 </html>

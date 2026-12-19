@@ -1989,7 +1989,7 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   .stage {
     display: grid;
     min-height: 0;
-    grid-template-columns: minmax(0, 1fr) clamp(60px, 5.5vw, 80px);
+    grid-template-columns: clamp(64px, 5vw, 82px) minmax(0, 1fr) clamp(60px, 5.5vw, 80px);
     gap: clamp(6px, .8vw, 12px);
     align-items: stretch;
   }
