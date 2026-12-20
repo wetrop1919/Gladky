@@ -1109,6 +1109,22 @@
       ? cfg.slides.filter(function (slide) { return slide && slide.src; })
       : [];
 
+    /* Фоновый звук раздела: берём только звуковую дорожку видеофайла из
+       photoStory.backgroundAudio — Audio читает звук из mp4, само видео
+       на экран не выводится. Звук начинается сразу при входе в раздел
+       (клик по кадру «08» — уже жест пользователя, автозапуск не
+       блокируется) и проигрывается один раз на всех трёх экранах, пока
+       пользователь не уйдёт из раздела; останавливает его
+       stopStoryAudio(). */
+    storyAudio = null;
+    if (cfg.backgroundAudio) {
+      storyAudio = new Audio(cfg.backgroundAudio);
+      storyAudio.loop = false; /* один раз, без повтора по кругу */
+      storyAudio.volume = 0.9;
+      storyAudio.preload = "auto";
+      playStoryAudio();
+    }
+
     var view = document.createElement("article");
     view.className = "section-view section-view--story";
 
@@ -1253,8 +1269,39 @@
 
   var activeSequencePanel = null; /* панель ленты, показанная на экране */
 
+  /* Фоновый звук ленты: звуковая дорожка видеофайла из
+     photoStory.backgroundAudio (создаётся в buildPhotoStory). */
+  var storyAudio = null;
+
+  /* Фоновый звук раздела: проигрывается один раз, от начала до конца.
+     Ошибки (файла пока нет в media/8, автозапуск заблокирован браузером)
+     молча пропускаются — раздел открывается и без звука. */
+  function playStoryAudio() {
+    if (!storyAudio) {
+      return;
+    }
+    var playback = storyAudio.play();
+    if (playback && typeof playback.catch === "function") {
+      playback.catch(function () { /* не критично */ });
+    }
+  }
+
+  /* Стоп фонового звука: вызывается при уходе из раздела (renderSection,
+     renderCover). Звук ставится на паузу и сбрасывается в начало — при
+     следующем входе в раздел начнётся заново, как у звука слайд-шоу. */
+  function stopStoryAudio() {
+    if (!storyAudio) {
+      return;
+    }
+    try {
+      storyAudio.pause();
+      storyAudio.currentTime = 0;
+    } catch (e) { /* не критично */ }
+  }
+
   /* Пауза ленты: само движение — чистый CSS, достаточно снять класс
-     is-running. Вызывается при смене раздела и возврате на заставку. */
+     is-running. Вызывается при смене раздела, возврате на заставку
+     и перед пуском ленты. */
   function stopStorySequence() {
     if (!activeSequencePanel) {
       return;
@@ -1263,7 +1310,9 @@
     activeSequencePanel = null;
   }
 
-  /* Пуск ленты: класс is-running включает CSS-анимацию движения влево. */
+  /* Пуск ленты: класс is-running включает CSS-анимацию движения влево.
+     Фоновый звук здесь не трогаем: он уже играет с момента входа
+     в раздел. */
   function startStorySequence(panel) {
     stopStorySequence();
     activeSequencePanel = panel;
@@ -1408,10 +1457,12 @@
   /* ---------- Экран телевизора ---------- */
 
   function renderSection(section) {
-    /* Смена раздела: прежний показ (слайд-шоу или видео) останавливается. */
+    /* Смена раздела: прежний показ (слайд-шоу, видео, лента кадра «08»
+       и её фоновый звук) останавливается. */
     stopSlideshow();
     stopVideoShow();
     stopStorySequence();
+    stopStoryAudio();
     clearElement(contentEl);
 
     /* Раздел-история (кадр «08»): отдельный путь рендера — большая
@@ -1554,6 +1605,7 @@
     stopSlideshow();
     stopVideoShow();
     stopStorySequence();
+    stopStoryAudio();
     clearElement(contentEl);
     var view = document.createElement("article");
     view.className = "section-view section-view--cover";
@@ -1924,11 +1976,20 @@
       card.appendChild(aboutText);
     }
 
-    /* Строки «кто сделал / руководитель / класс». */
+    /* Строки «кто сделал / руководитель / класс / телефон». Телефон —
+       ссылка tel:: на телефоне тап по номеру открывает набор. */
+    var supervisorPhone = about.supervisorPhone || "";
     var rows = [
       { label: "Автор", value: about.author || project.author || "" },
+      { label: "Класс", value: about.className || "" },
       { label: "Руководитель", value: about.supervisor || "" },
-      { label: "Класс", value: about.className || "" }
+      {
+        label: "Телефон",
+        value: supervisorPhone,
+        href: supervisorPhone
+          ? "tel:" + supervisorPhone.replace(/[^+\d]/g, "")
+          : ""
+      }
     ].filter(function (row) { return row.value; });
 
     if (rows.length) {
@@ -1940,7 +2001,15 @@
         var term = document.createElement("dt");
         term.textContent = row.label;
         var detail = document.createElement("dd");
-        detail.textContent = row.value;
+        if (row.href) {
+          /* Значение-ссылка (телефон руководителя): тап открывает набор. */
+          var rowLink = document.createElement("a");
+          rowLink.href = row.href;
+          rowLink.textContent = row.value;
+          detail.appendChild(rowLink);
+        } else {
+          detail.textContent = row.value;
+        }
         item.appendChild(term);
         item.appendChild(detail);
         rowsList.appendChild(item);

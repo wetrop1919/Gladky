@@ -1338,11 +1338,6 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   animation: story-marquee var(--story-marquee-duration, 60s) linear infinite;
 }
 
-/* Наведение мыши ставит ленту на паузу — кадрик можно рассмотреть. */
-.section-view__story-sequence.is-running:hover .section-view__story-track {
-  animation-play-state: paused;
-}
-
 @keyframes story-marquee {
   from { transform: translateX(0); }
   to { transform: translateX(-50%); }
@@ -1631,6 +1626,25 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   font-size: clamp(14px, 1.6vh + 7px, 17px);
   line-height: 1.35;
   color: var(--color-text);
+}
+
+/* Ссылка внутри строки карточки (телефон руководителя): тот же вид,
+   что у источников — золотая пунктирная подчёркнутая строка. */
+.about-card__row dd a {
+  color: var(--color-accent-strong);
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(210, 168, 93, .5);
+  transition: color var(--transition-quick), border-color var(--transition-quick);
+}
+
+.about-card__row dd a:hover {
+  color: var(--color-text);
+  border-color: var(--color-accent);
+}
+
+.about-card__row dd a:focus-visible {
+  outline: 2px solid var(--color-accent-strong);
+  outline-offset: 2px;
 }
 
 .about-card__subtitle {

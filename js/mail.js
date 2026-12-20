@@ -391,12 +391,13 @@
   /* ---------- Мини-инвентарь ---------- */
 
   function buildInventory() {
+    /* Ячейки инвентаря. kind: "mailbox" — почтовый ящик, "letter" —
+       лист с пером (написать письмо), "reserved" — заглушка «Скоро»
+       (некликабельная). Понадобится новая ячейка — просто добавьте
+       строку вида { kind: "reserved", num: "03", label: "Скоро" }. */
     var slots = [
-      { kind: "reserved", num: "01", label: "Скоро" },
-      { kind: "mailbox", num: "02", label: "Почта" },
-      { kind: "letter", num: "03", label: "Письмо" },
-      { kind: "reserved", num: "04", label: "Скоро" },
-      { kind: "reserved", num: "05", label: "Скоро" }
+      { kind: "mailbox", num: "01", label: "Почта" },
+      { kind: "letter", num: "02", label: "Письмо" }
     ];
 
     slots.forEach(function (slot) {
@@ -989,7 +990,7 @@
     form.noValidate = true;
 
     var fieldTitle = buildField("Заголовок", "input", "Например: Спасибо за память", 120);
-    var fieldAuthor = buildField("Автор", "input", "Фамилия и имя", 80);
+    var fieldAuthor = buildField("Авторы", "input", "Фамилия и имя", 80);
     var fieldQuestion = buildField("Ваш вопрос", "textarea", "О чём хотите спросить?", 2000);
 
     form.appendChild(fieldTitle.wrap);
